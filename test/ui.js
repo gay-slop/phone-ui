@@ -109,6 +109,43 @@ const assert = require('node:assert/strict');
   await page.evaluate(() => document.querySelector('[data-tab=trees]').click());
   assert.equal(await title(), '');
 
+  // Tabs inside a tab: both panels follow the finger.
+  await page.evaluate(() => document.querySelector('[data-tab=colours]').click());
+  const sub = () => page.evaluate(() => document.querySelector('.ui-subs-bar [aria-current=true]').dataset.sub);
+  const panels = () => page.evaluate(() => [...document.querySelectorAll('.ui-subs-panel')].map((p) => Math.round(p.getBoundingClientRect().left)));
+  await page.evaluate(() => drag(300, 150, 500, { up: false }));
+  const sides = await panels();
+  assert.equal(sides.length, 2);
+  assert.equal(sides[1] - sides[0], 393);
+  assert.ok(sides[0] < -110 && sides[0] > -150, `panel at ${sides[0]}`);
+  await page.evaluate(async () => { for (let x = 160; x < 300; x += 20) { touch('touchmove', x, 500); await new Promise((r) => setTimeout(r, 16)); } touch('touchend', 300, 500); });
+  await page.waitForTimeout(800);
+  assert.equal(await sub(), 'Warm');
+  assert.deepEqual(await panels(), [0]);
+  await page.evaluate(() => drag(300, 80, 500));
+  await page.waitForTimeout(800);
+  assert.equal(await sub(), 'Cold');
+  // A row that can still scroll that way keeps the drag; at its end it does not.
+  const strip = (left) => page.evaluate((left) => { const s = document.querySelector('.strip'); s.scrollLeft = left; const r = s.getBoundingClientRect(); return r.top + 30; }, left);
+  let y = await strip(0);
+  await page.evaluate((y) => drag(300, 80, y), y);
+  await page.waitForTimeout(800);
+  assert.equal(await sub(), 'Cold');
+  y = await strip(9999);
+  await page.evaluate((y) => drag(300, 80, y), y);
+  await page.waitForTimeout(800);
+  assert.equal(await sub(), 'Pale');
+  // Nothing after the last one; a tap may skip one.
+  await page.evaluate(() => drag(300, 80, 500));
+  await page.waitForTimeout(800);
+  assert.equal(await sub(), 'Pale');
+  assert.deepEqual(await panels(), [0]);
+  await page.evaluate(() => document.querySelector('[data-sub=Warm]').click());
+  await page.waitForTimeout(800);
+  assert.equal(await sub(), 'Warm');
+  assert.deepEqual(await panels(), [0]);
+  await page.evaluate(() => { document.querySelector('[data-tab=trees]').click(); });
+
   // The search bar rises before the keyboard is there and then sits on top of it.
   const bar = () => page.evaluate(() => Math.round(innerHeight - document.querySelector('.ui-search').getBoundingClientRect().bottom));
   const listTop = () => page.evaluate(() => document.querySelector('.scroll').getBoundingClientRect().height);

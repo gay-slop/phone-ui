@@ -2,15 +2,40 @@ import { backGesture } from './src/back.js';
 import { tabHistory } from './src/history.js';
 import { searchBar } from './src/search.js';
 import { shell } from './src/shell.js';
+import { subTabs } from './src/subtabs.js';
 import { tabBar } from './src/tabs.js';
 
 const WORDS = ['Alder', 'Ash', 'Beech', 'Birch', 'Cedar', 'Cherry', 'Cypress', 'Elm', 'Fir', 'Hazel', 'Hornbeam', 'Juniper', 'Larch', 'Lime', 'Maple', 'Oak', 'Pine', 'Poplar', 'Rowan', 'Spruce', 'Walnut', 'Willow', 'Yew'];
+const COLOURS = { Warm: ['tomato', 'orange', 'gold', 'coral'], Cold: ['teal', 'steelblue', 'navy', 'turquoise'], Pale: ['linen', 'lavender', 'mintcream', 'ivory'] };
 const stage = document.getElementById('stage');
-const history = tabHistory({ trees: [{ search: true }], numbers: [{ name: '' }] });
+const history = tabHistory({ trees: [{ search: true }], numbers: [{ name: '' }], colours: [{ subs: true }] });
 
 function build(entry) {
   const el = document.createElement('div');
   el.className = 'page';
+  if (entry.subs) {
+    el.append(subTabs({
+      tabs: Object.keys(COLOURS).map((id) => ({ id, label: id })),
+      panel(id) {
+        const list = document.createElement('div');
+        list.className = 'scroll';
+        const strip = document.createElement('div');
+        strip.className = 'strip';
+        list.append(strip);
+        for (const name of COLOURS[id]) {
+          const row = document.createElement('div');
+          row.className = 'row';
+          row.textContent = name;
+          list.append(row);
+          for (let i = 0; i < 4; i++) strip.append(Object.assign(document.createElement('i'), { style: `background:${name}` }));
+        }
+        const panel = document.createElement('div');
+        panel.append(list);
+        return { el: panel };
+      },
+    }).el);
+    return el;
+  }
   const list = document.createElement('div');
   list.className = 'scroll';
   const fill = (query) => list.replaceChildren(...(history.tab === 'trees' ? WORDS.filter((w) => w.toLowerCase().includes(query.toLowerCase())) : [...Array(30).keys()].map((n) => `${entry.name ?? ''} ${n + 1}`.trim())).map((name) => {
@@ -70,6 +95,7 @@ function open(entry) {
 const tabs = tabBar(document.getElementById('tabs'), [
   { id: 'trees', label: 'Trees', icon: '<svg viewBox="0 0 24 24"><path d="M12 3l6 9H6zM12 9l7 9H5zM12 18v3"/></svg>' },
   { id: 'numbers', label: 'Numbers', icon: '<svg viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M4 15h16"/></svg>' },
+  { id: 'colours', label: 'Colours', icon: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>' },
 ], (id) => {
   pages.finish();
   if (id === history.tab) history.reset();
