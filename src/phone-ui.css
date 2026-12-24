@@ -56,16 +56,14 @@
   text-align: center;
 }
 
-/* ---- fields above the keyboard ---- */
+/* ---- fields above the keyboard, whatever the app does with them otherwise ---- */
 
-.ui-raised.ui-raised {
-  position: fixed;
-  top: auto;
-  left: 0;
-  right: 0;
-  z-index: 60;
-  margin: 0;
-  padding: 8px 12px;
+.ui-raised {
+  position: fixed !important;
+  inset: auto 0 auto 0;
+  z-index: 60 !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
   background: var(--bg);
 }
 
