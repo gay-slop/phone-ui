@@ -85,11 +85,11 @@ export function backGesture({ stage, history, allowed = () => true, begin, end, 
   document.addEventListener('touchstart', (e) => {
     if (swipe?.pages) return;
     swipe = null;
-    if (e.defaultPrevented || e.touches.length !== 1 || !canGoBack()) return;
+    if (e.defaultPrevented || e.touches.length !== 1) return;
     const t = e.touches[0];
     const may = starts(e);
     const edge = t.clientX < EDGE;
-    if (may === false || (!edge && !may)) return;
+    if (may === false || (!edge && !may) || !canGoBack()) return;
     swipe = { x: t.clientX, y: t.clientY, trail: [], edge };
     if (edge) e.stopPropagation();
   }, { capture: true, passive: true });

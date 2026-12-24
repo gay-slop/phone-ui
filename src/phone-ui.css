@@ -3,17 +3,6 @@
   --ui-tabs-height: calc(55px + max(6px, env(safe-area-inset-bottom) - 10px));
 }
 
-/* The page itself never scrolls. An opaque background and the black status bar of the head tags
-   keep iOS from drawing its blur at the top. */
-html, body {
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
-  background: var(--bg);
-}
-body { position: fixed; inset: 0; }
-
 /* ---- pages that slide ---- */
 
 .ui-over { z-index: 1; box-shadow: -1px 0 0 var(--line), -10px 0 30px #000; }
