@@ -1,0 +1,9 @@
+# phone-ui
+
+The shared parts of my iPhone web apps: per-tab history, back swipe, bottom tabs, a search bar that rises above the keyboard, and fixes for rotation and the blurred status bar.
+
+https://gay-slop.github.io/phone-ui/
+
+No build step. `./vendor.sh APP_WEB_FOLDER` copies `src` into an app; `demo.js` shows how it is used.
+
+Tests: `node --test test/history.test.mjs`, and `node test/ui.js URL` with Playwright.
