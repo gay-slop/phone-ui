@@ -70,9 +70,12 @@
   inset: auto 0 auto 0;
   z-index: 60 !important;
   margin: 0 !important;
-  padding: 8px 12px !important;
-  background: var(--bg);
+  padding: 32px 12px 8px !important;
+  /* Only the field has edges; the page fades out behind it and can still be tapped there. */
+  background: linear-gradient(to top, var(--bg) 25%, transparent) !important;
+  pointer-events: none;
 }
+.ui-raised > * { pointer-events: auto; }
 
 /* ---- search bar ---- */
 
