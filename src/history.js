@@ -23,10 +23,10 @@ export function tabHistory(trails, tab = Object.keys(trails)[0], onChange = () =
     get depth() { return kept[tab].length - 1; },
     /** The pages of a tab, the tab itself first. */
     trail: (name = tab) => kept[name],
-    /** Opens a page in the current tab. */
-    push(page) { change(tab, [...kept[tab], page]); },
+    /** Opens a page, in the current tab unless another is named. */
+    push(page, name = tab) { change(name, [...kept[name], page]); },
     /** Puts a page in the place of the current one. */
-    replace(page) { change(tab, [...kept[tab].slice(0, -1), page]); },
+    replace(page, name = tab) { change(name, [...kept[name].slice(0, -1), page]); },
     /** Goes back, never past the tab itself. False when there was nothing to go back to. */
     pop(pages = 1, name = tab) {
       const trail = kept[name];

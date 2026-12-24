@@ -30,6 +30,10 @@ test('replace, reset and popping another tab', () => {
   assert.deepEqual(h.trail(), [1, 5]);
   assert.equal(h.pop(1, 'b'), true);
   assert.deepEqual(h.trail('b'), [2]);
+  h.push(6, 'b');
+  h.replace(7, 'b');
+  assert.deepEqual(h.trail('b'), [2, 7]);
+  assert.equal(h.current, 5);
   h.reset();
   assert.deepEqual(h.trail(), [1]);
   assert.throws(() => h.reset('a', []));
