@@ -4,6 +4,6 @@ The shared parts of my iPhone web apps: per-tab history, back swipe, bottom tabs
 
 https://gay-slop.github.io/phone-ui/
 
-No build step. `./vendor.sh APP_WEB_FOLDER` copies `src` into an app; `demo.js` shows how it is used. `page.css` is for apps whose page never scrolls.
+No build step. `./vendor.sh APP_WEB_FOLDER` copies `src` into an app; `demo.js` shows how it is used. `theme.css` is the common look, where each app sets its own `--accent`; an app with another look leaves it out and sets the colours itself. `page.css` is for apps whose page never scrolls.
 
 Tests: `node --test test/history.test.mjs`, and `node test/ui.js URL` with Playwright.

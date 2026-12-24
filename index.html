@@ -8,12 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
 <title>phone-ui</title>
+<link rel="stylesheet" href="src/theme.css">
 <link rel="stylesheet" href="src/page.css">
 <link rel="stylesheet" href="src/phone-ui.css">
 <style>
-  :root { --bg: #000; --card: #16161a; --line: #2a2a30; --text: #f2f2f5; --dim: #9a9aa4; --accent: #6c8cff; color-scheme: dark; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); color: var(--text); font: 17px/1.4 -apple-system, sans-serif; }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
   #stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
   .page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
   .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px; }
