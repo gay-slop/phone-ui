@@ -74,6 +74,24 @@ const assert = require('node:assert/strict');
   await page.waitForTimeout(800);
   assert.equal(await title(), 'Elm');
 
+  // With the option, from anywhere: but not upwards, to the left or on something that is dragged itself.
+  await page.goto(`${process.argv[2]}?anywhere`);
+  await open('Elm');
+  await page.evaluate(async () => { touch('touchstart', 200, 500); for (let i = 1; i < 12; i++) { touch('touchmove', 200 + i * 6, 500 - i * 14); await new Promise((r) => setTimeout(r, 16)); } touch('touchend', 270, 340); });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => drag(380, 100, 400));
+  await page.waitForTimeout(800);
+  await page.evaluate(() => document.querySelector('.scroll').setAttribute('data-no-back', ''));
+  await page.evaluate(() => drag(100, 380, 400));
+  await page.waitForTimeout(800);
+  assert.equal(await title(), 'Elm');
+  await page.evaluate(() => document.querySelector('.scroll').removeAttribute('data-no-back'));
+  await page.evaluate(() => drag(100, 380, 400));
+  await page.waitForTimeout(800);
+  assert.equal(await title(), '');
+  await page.goto(process.argv[2]);
+  await open('Elm');
+
   // Each tab keeps its place, also when a tab is tapped in the middle of a swipe.
   await page.evaluate(() => drag(5, 205, 400, { up: false }));
   await page.evaluate(() => document.querySelector('[data-tab=numbers]').click());

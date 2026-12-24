@@ -55,6 +55,7 @@ const pages = backGesture({
     return { over, under };
   },
   end: draw,
+  anywhere: location.search === '?anywhere',
 });
 
 function open(entry) {
