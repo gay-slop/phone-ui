@@ -1,9 +1,10 @@
-// A row of a list that is swiped to the left to delete it. A short swipe uncovers a button, one across
+// A row of a list that is swiped to the left to delete or archive it. A short swipe uncovers a button, one across
 // most of the row deletes it at once.
 import { partDrags, trail } from './drags.js';
 
 const OPEN = 84;
 const TRASH = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const ARCHIVE = '<svg viewBox="0 0 24 24"><path d="M3.5 4.5h17v4h-17zM5 8.5V18a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V8.5M10 12.5h4"/></svg>';
 
 const rows = new WeakMap();
 let ready = false;
@@ -33,9 +34,10 @@ function button(row) {
   if (row.uiDelete) return;
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = 'ui-delete';
-  el.setAttribute('aria-label', rows.get(row).label);
-  el.innerHTML = TRASH;
+  const { label, archive } = rows.get(row);
+  el.className = `ui-delete ${archive ? 'archive' : ''}`;
+  el.setAttribute('aria-label', label);
+  el.innerHTML = archive ? ARCHIVE : TRASH;
   el.addEventListener('click', (e) => { e.stopPropagation(); remove(row); });
   row.uiDelete = el;
   row.append(el);
@@ -209,13 +211,14 @@ function listen() {
 
 /**
  * Makes `row` deletable by a swipe. `remove()` does the work, once the row has gone from the screen; the
- * row comes back when it fails or returns false. `label` names the button. Not for a row that is a
+ * row comes back when it fails or returns false. `archive` shows an archive box
+ * on a calm colour instead of a bin; `label` names the button. Not for a row that is a
  * button itself. A row that was deleted can be passed again to bring it back. Returns the row.
  */
-export function deletable(row, remove, { label = 'Delete' } = {}) {
+export function deletable(row, remove, { archive = false, label = archive ? 'Archive' : 'Delete' } = {}) {
   if (!ready) listen();
   if (row.uiDelete) reset(row);
   row.classList.add('ui-swipe');
-  rows.set(row, { remove, label });
+  rows.set(row, { remove, label, archive });
   return row;
 }

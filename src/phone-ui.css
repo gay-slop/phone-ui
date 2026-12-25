@@ -239,6 +239,7 @@
   touch-action: none;
 }
 /* In the middle, and next to the row once letting go deletes it. */
+.ui-delete.archive { background: var(--selected, #34343e); color: var(--text); }
 .ui-delete svg {
   position: absolute;
   top: 50%;

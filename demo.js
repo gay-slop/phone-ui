@@ -73,22 +73,24 @@ const levelPage = (level) => list(
   button(`Open level ${level + 1}`, () => open({ level: level + 1 })),
 );
 
-/** A row that can be deleted, and comes back with Undo. */
-function deletableRow(name, ...more) {
+/** A row that can be deleted or archived, and comes back with Undo. */
+const deletableRow = (name, ...more) => swipeRow(name, {}, ...more);
+function swipeRow(name, options, ...more) {
   const row = h('div', { className: 'row' }, h('span', {}, name), ...more);
   const remove = () => {
     const next = row.nextSibling;
     const parent = row.parentElement;
     row.remove();
-    toast(`${name} deleted`, { action: 'Undo', run: () => parent.insertBefore(deletable(row, remove), next) });
+    toast(`${name} ${options.archive ? 'archived' : 'deleted'}`, { action: 'Undo', run: () => parent.insertBefore(deletable(row, remove, options), next) });
   };
-  return deletable(row, remove);
+  return deletable(row, remove, options);
 }
 
 const PANELS = {
   Rows: () => list(
-    h('p', {}, 'Swipe sideways below the rows to change the sub-tab. On a row, a swipe to the left deletes it instead.'),
-    ['First', 'Second', 'Third', 'Fourth'].map((name) => deletableRow(name)),
+    h('p', {}, 'Swipe sideways below the rows to change the sub-tab. On a row, a swipe to the left deletes it instead; the fourth is archived.'),
+    ['First', 'Second', 'Third'].map((name) => deletableRow(name)),
+    swipeRow('Fourth', { archive: true }),
   ),
   Strip: () => list(
     h('p', {}, 'The strip scrolls sideways. Once it is at its end, the same swipe changes the sub-tab.'),
