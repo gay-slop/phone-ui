@@ -146,6 +146,51 @@ const assert = require('node:assert/strict');
   assert.deepEqual(await panels(), [0]);
   await page.evaluate(() => { document.querySelector('[data-tab=trees]').click(); });
 
+  // A row swiped to the left: a bit uncovers a button, all the way deletes, and the message undoes it.
+  await page.evaluate(() => document.querySelector('[data-tab=colours]').click());
+  await page.waitForTimeout(300);
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('.ui-swipe')].map((r) => `${r.textContent}${Math.round(r.getBoundingClientRect().left - 16) || ''}`).join(' '));
+  const rowY = (n) => page.evaluate((n) => { const r = document.querySelectorAll('.ui-swipe')[n].getBoundingClientRect(); return r.top + r.height / 2; }, n);
+  const all = await rows();
+  y = await rowY(1);
+  await page.evaluate((y) => drag(300, 240, y), y);
+  await page.waitForTimeout(400);
+  assert.equal(await rows(), all.replace('orange', 'orange-84'));
+  assert.equal(await sub(), 'Warm');
+  // The list never gets wider, so it cannot scroll sideways.
+  assert.equal(await page.evaluate(() => { const s = document.querySelector('.scroll'); return s.scrollWidth - s.clientWidth; }), 0);
+  // A touch elsewhere, or a swipe back, puts the button away.
+  await page.evaluate((y) => { touch('touchstart', 200, y); touch('touchend', 200, y); }, await rowY(3));
+  await page.waitForTimeout(400);
+  assert.equal(await rows(), all);
+  await page.evaluate((y) => drag(300, 240, y), y);
+  await page.waitForTimeout(400);
+  await page.evaluate((y) => drag(150, 230, y), y);
+  await page.waitForTimeout(400);
+  assert.equal(await rows(), all);
+  await page.evaluate((y) => drag(300, 240, y), y);
+  await page.waitForTimeout(400);
+  await page.locator('.ui-delete').click();
+  await page.waitForTimeout(800);
+  assert.equal(await rows(), all.replace('orange ', ''));
+  assert.equal(await page.locator('.ui-toast span').textContent(), 'orange deleted');
+  await page.locator('.ui-toast button').click();
+  await page.waitForTimeout(400);
+  assert.equal(await rows(), all);
+  assert.equal(await page.locator('.ui-toast').count(), 0);
+  await page.evaluate((y) => drag(340, 40, y), y);
+  await page.waitForTimeout(800);
+  assert.equal(await rows(), all.replace('orange ', ''));
+  // Up and down it scrolls, and a second message replaces the first.
+  await page.evaluate((y) => drag(340, 40, y), await rowY(0));
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('.ui-toast').count(), 1);
+  assert.equal(await page.locator('.ui-toast span').textContent(), 'tomato deleted');
+  await page.evaluate(() => { const r = document.querySelector('.ui-toast').getBoundingClientRect(); touch('touchstart', 60, r.top + 10); touch('touchmove', 60, r.top + 50); touch('touchend', 60, r.top + 50); });
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.ui-toast').count(), 0);
+  await page.evaluate(() => { document.querySelector('[data-tab=trees]').click(); });
+
   // The search bar rises before the keyboard is there and then sits on top of it.
   const bar = () => page.evaluate(() => Math.round(innerHeight - document.querySelector('.ui-search').getBoundingClientRect().bottom));
   const listTop = () => page.evaluate(() => document.querySelector('.scroll').getBoundingClientRect().height);

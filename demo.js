@@ -1,4 +1,6 @@
 import { backGesture } from './src/back.js';
+import { deletable } from './src/swipe.js';
+import { toast } from './src/toast.js';
 import { tabHistory } from './src/history.js';
 import { searchBar } from './src/search.js';
 import { shell } from './src/shell.js';
@@ -17,6 +19,7 @@ function build(entry) {
     el.append(subTabs({
       tabs: Object.keys(COLOURS).map((id) => ({ id, label: id })),
       panel(id) {
+        const names = COLOURS[id];
         const list = document.createElement('div');
         list.className = 'scroll';
         const strip = document.createElement('div');
@@ -26,7 +29,14 @@ function build(entry) {
           const row = document.createElement('div');
           row.className = 'row';
           row.textContent = name;
-          list.append(row);
+          const remove = () => {
+            const at = names.indexOf(name);
+            names.splice(at, 1);
+            const next = row.nextSibling;
+            row.remove();
+            toast(`${name} deleted`, { action: 'Undo', run: () => { names.splice(at, 0, name); list.insertBefore(deletable(row, remove), next); } });
+          };
+          list.append(deletable(row, remove));
           for (let i = 0; i < 4; i++) strip.append(Object.assign(document.createElement('i'), { style: `background:${name}` }));
         }
         const panel = document.createElement('div');

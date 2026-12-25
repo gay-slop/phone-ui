@@ -152,3 +152,79 @@
 .ui-search input::-webkit-search-cancel-button { display: none; }
 .ui-search-clear { flex: none; width: 44px; height: 44px; padding: 13px; border: 0; background: none; color: var(--dim); }
 .ui-search-clear[hidden] { display: none; }
+
+/* ---- messages ---- */
+
+.ui-toast {
+  position: fixed;
+  z-index: 70;
+  left: 12px;
+  right: 12px;
+  bottom: var(--ui-toast-bottom, calc(var(--ui-tabs-height) + 12px));
+  box-sizing: border-box;
+  max-width: 560px;
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 4px 4px 4px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: var(--radius-l, 16px);
+  background: var(--float, #2f2f38);
+  color: var(--text);
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  transition: transform 0.25s, opacity 0.25s;
+  animation: ui-toast 0.25s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+@keyframes ui-toast { from { transform: translateY(24px); opacity: 0; } }
+.ui-toast.gone { transform: translateY(24px); opacity: 0; pointer-events: none; }
+.ui-toast span { flex: 1; min-width: 0; padding: 8px 12px 8px 0; overflow-wrap: anywhere; }
+.ui-toast button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius, 12px);
+  background: none;
+  color: var(--accent);
+  font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.ui-typing .ui-toast { bottom: calc(var(--ui-typing-height) + 8px); }
+
+/* ---- rows that are swiped away ---- */
+
+.ui-swipe { position: relative; }
+.ui-gliding, .ui-gliding > .ui-delete { transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.3, 1), width 0.22s cubic-bezier(0.25, 0.8, 0.3, 1); }
+.ui-delete {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 8px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius, 12px);
+  background: var(--bad, #ff5a4e);
+  color: var(--on-accent, #000);
+  touch-action: none;
+}
+/* In the middle, and next to the row once letting go deletes it. */
+.ui-delete svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  transition: left 0.2s, transform 0.2s;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ui-delete.full svg { left: 26px; transform: translate(-50%, -50%) scale(1.15); }
