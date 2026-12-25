@@ -32,13 +32,13 @@ const assert = require('node:assert/strict');
       if (up) touch('touchend', to, y);
     };
   });
-  await page.goto(process.argv[2]);
+  await page.goto(`${process.argv[2]}?edge`);
   const title = () => page.evaluate(() => [...document.querySelectorAll('.page')].at(-1).querySelector('h1')?.textContent || '');
   const count = () => page.locator('.page').count();
   const open = async (name) => { await page.getByRole('button', { name, exact: true }).last().click(); await page.waitForTimeout(800); };
 
-  await open('Oak');
-  assert.equal(await title(), 'Oak');
+  await open('Rotation');
+  assert.equal(await title(), 'Rotation');
   assert.equal(await count(), 1);
 
   // Held halfway: the page is under the finger and the previous one follows more slowly.
@@ -53,30 +53,30 @@ const assert = require('node:assert/strict');
     touch('touchend', 20, 400);
   });
   await page.waitForTimeout(800);
-  assert.equal(await title(), 'Oak');
+  assert.equal(await title(), 'Rotation');
   assert.equal(await page.evaluate(() => document.querySelector('.page').getAttribute('style') || ''), '');
 
   // A short slow drag springs back, a flick goes back, and so does the button.
   await page.evaluate(() => drag(5, 100, 400, { hold: 150 }));
   await page.waitForTimeout(800);
-  assert.equal(await title(), 'Oak');
+  assert.equal(await title(), 'Rotation');
   await page.evaluate(() => drag(5, 120, 400, { step: 5 }));
   await page.waitForTimeout(800);
   assert.equal(await title(), '');
-  await open('Elm');
+  await open('Back swipe');
   await page.getByRole('button', { name: 'Back' }).click();
   await page.waitForTimeout(800);
   assert.equal(await title(), '');
 
   // Not from the middle, and not on a tab itself.
-  await open('Elm');
+  await open('Back swipe');
   await page.evaluate(() => drag(100, 380, 400));
   await page.waitForTimeout(800);
-  assert.equal(await title(), 'Elm');
+  assert.equal(await title(), 'Back swipe');
 
-  // With the option, from anywhere: but not upwards, to the left or on something that is dragged itself.
-  await page.goto(`${process.argv[2]}?anywhere`);
-  await open('Elm');
+  // As the demo does by itself, from anywhere: but not upwards, to the left or on something that is dragged itself.
+  await page.goto(process.argv[2]);
+  await open('Back swipe');
   await page.evaluate(async () => { touch('touchstart', 200, 500); for (let i = 1; i < 12; i++) { touch('touchmove', 200 + i * 6, 500 - i * 14); await new Promise((r) => setTimeout(r, 16)); } touch('touchend', 270, 340); });
   await page.waitForTimeout(800);
   await page.evaluate(() => drag(380, 100, 400));
@@ -84,33 +84,33 @@ const assert = require('node:assert/strict');
   await page.evaluate(() => document.querySelector('.scroll').setAttribute('data-no-back', ''));
   await page.evaluate(() => drag(100, 380, 400));
   await page.waitForTimeout(800);
-  assert.equal(await title(), 'Elm');
+  assert.equal(await title(), 'Back swipe');
   await page.evaluate(() => document.querySelector('.scroll').removeAttribute('data-no-back'));
   await page.evaluate(() => drag(100, 380, 400));
   await page.waitForTimeout(800);
   assert.equal(await title(), '');
-  await page.goto(process.argv[2]);
-  await open('Elm');
+  await page.goto(`${process.argv[2]}?edge`);
+  await open('Back swipe');
 
   // Each tab keeps its place, also when a tab is tapped in the middle of a swipe.
   await page.evaluate(() => drag(5, 205, 400, { up: false }));
-  await page.evaluate(() => document.querySelector('[data-tab=numbers]').click());
+  await page.evaluate(() => document.querySelector('[data-tab=history]').click());
   await page.evaluate(() => touch('touchend', 205, 400));
   assert.equal(await count(), 1);
-  await open('7');
+  await open('Open level 1');
   await page.evaluate(() => drag(5, 350, 400));
   await page.waitForTimeout(800);
   assert.equal(await title(), '');
   await page.evaluate(() => drag(5, 350, 400));
   await page.waitForTimeout(800);
-  assert.equal(await page.evaluate(() => document.querySelector('[aria-current=true]').dataset.tab), 'numbers');
-  await page.evaluate(() => document.querySelector('[data-tab=trees]').click());
-  assert.equal(await title(), 'Elm');
-  await page.evaluate(() => document.querySelector('[data-tab=trees]').click());
+  assert.equal(await page.evaluate(() => document.querySelector('[aria-current=true]').dataset.tab), 'history');
+  await page.evaluate(() => document.querySelector('[data-tab=parts]').click());
+  assert.equal(await title(), 'Back swipe');
+  await page.evaluate(() => document.querySelector('[data-tab=parts]').click());
   assert.equal(await title(), '');
 
   // Tabs inside a tab: both panels follow the finger.
-  await page.evaluate(() => document.querySelector('[data-tab=colours]').click());
+  await page.evaluate(() => document.querySelector('[data-tab=subs]').click());
   const sub = () => page.evaluate(() => document.querySelector('.ui-subs-bar [aria-current=true]').dataset.sub);
   const panels = () => page.evaluate(() => [...document.querySelectorAll('.ui-subs-panel')].map((p) => Math.round(p.getBoundingClientRect().left)));
   await page.evaluate(() => drag(300, 150, 500, { up: false }));
@@ -120,43 +120,43 @@ const assert = require('node:assert/strict');
   assert.ok(sides[0] < -110 && sides[0] > -150, `panel at ${sides[0]}`);
   await page.evaluate(async () => { for (let x = 160; x < 300; x += 20) { touch('touchmove', x, 500); await new Promise((r) => setTimeout(r, 16)); } touch('touchend', 300, 500); });
   await page.waitForTimeout(800);
-  assert.equal(await sub(), 'Warm');
+  assert.equal(await sub(), 'Rows');
   assert.deepEqual(await panels(), [0]);
   await page.evaluate(() => drag(300, 80, 500));
   await page.waitForTimeout(800);
-  assert.equal(await sub(), 'Cold');
+  assert.equal(await sub(), 'Strip');
   // A row that can still scroll that way keeps the drag; at its end it does not.
   const strip = (left) => page.evaluate((left) => { const s = document.querySelector('.strip'); s.scrollLeft = left; const r = s.getBoundingClientRect(); return r.top + 30; }, left);
   let y = await strip(0);
   await page.evaluate((y) => drag(300, 80, y), y);
   await page.waitForTimeout(800);
-  assert.equal(await sub(), 'Cold');
+  assert.equal(await sub(), 'Strip');
   y = await strip(9999);
   await page.evaluate((y) => drag(300, 80, y), y);
   await page.waitForTimeout(800);
-  assert.equal(await sub(), 'Pale');
+  assert.equal(await sub(), 'End');
   // Nothing after the last one; a tap may skip one.
   await page.evaluate(() => drag(300, 80, 500));
   await page.waitForTimeout(800);
-  assert.equal(await sub(), 'Pale');
+  assert.equal(await sub(), 'End');
   assert.deepEqual(await panels(), [0]);
-  await page.evaluate(() => document.querySelector('[data-sub=Warm]').click());
+  await page.evaluate(() => document.querySelector('[data-sub=Rows]').click());
   await page.waitForTimeout(800);
-  assert.equal(await sub(), 'Warm');
+  assert.equal(await sub(), 'Rows');
   assert.deepEqual(await panels(), [0]);
-  await page.evaluate(() => { document.querySelector('[data-tab=trees]').click(); });
+  await page.evaluate(() => { document.querySelector('[data-tab=parts]').click(); });
 
   // A row swiped to the left: a bit uncovers a button, all the way deletes, and the message undoes it.
-  await page.evaluate(() => document.querySelector('[data-tab=colours]').click());
+  await page.evaluate(() => document.querySelector('[data-tab=subs]').click());
   await page.waitForTimeout(300);
-  const rows = () => page.evaluate(() => [...document.querySelectorAll('.ui-swipe')].map((r) => `${r.textContent}${Math.round(r.getBoundingClientRect().left - 16) || ''}`).join(' '));
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('.ui-swipe')].map((r) => `${r.textContent}${Math.round(r.getBoundingClientRect().left - 12) || ''}`).join(' '));
   const rowY = (n) => page.evaluate((n) => { const r = document.querySelectorAll('.ui-swipe')[n].getBoundingClientRect(); return r.top + r.height / 2; }, n);
   const all = await rows();
   y = await rowY(1);
   await page.evaluate((y) => drag(300, 240, y), y);
   await page.waitForTimeout(900);
-  assert.equal(await rows(), all.replace('orange', 'orange-84'));
-  assert.equal(await sub(), 'Warm');
+  assert.equal(await rows(), all.replace('Second', 'Second-84'));
+  assert.equal(await sub(), 'Rows');
   // The list never gets wider, so it cannot scroll sideways.
   assert.equal(await page.evaluate(() => { const s = document.querySelector('.scroll'); return s.scrollWidth - s.clientWidth; }), 0);
   // A touch elsewhere, or a swipe back, puts the button away.
@@ -172,8 +172,8 @@ const assert = require('node:assert/strict');
   await page.waitForTimeout(900);
   await page.locator('.ui-delete').click();
   await page.waitForTimeout(1300);
-  assert.equal(await rows(), all.replace('orange ', ''));
-  assert.equal(await page.locator('.ui-toast span').textContent(), 'orange deleted');
+  assert.equal(await rows(), all.replace('Second ', ''));
+  assert.equal(await page.locator('.ui-toast span').textContent(), 'Second deleted');
   await page.locator('.ui-toast button').click();
   await page.waitForTimeout(900);
   assert.equal(await rows(), all);
@@ -186,7 +186,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('.ui-delete').count(), 1);
   await page.evaluate((y) => drag(345, 60, y), y);
   await page.waitForTimeout(1300);
-  assert.equal(await rows(), all.replace('orange ', ''));
+  assert.equal(await rows(), all.replace('Second ', ''));
   await page.locator('.ui-toast button').click();
   await page.waitForTimeout(400);
   assert.equal(await rows(), all);
@@ -199,16 +199,16 @@ const assert = require('node:assert/strict');
   assert.equal(await rows(), all);
   await page.evaluate((y) => drag(340, 40, y), y);
   await page.waitForTimeout(1300);
-  assert.equal(await rows(), all.replace('orange ', ''));
+  assert.equal(await rows(), all.replace('Second ', ''));
   // Up and down it scrolls, and a second message replaces the first.
   await page.evaluate((y) => drag(340, 40, y), await rowY(0));
   await page.waitForTimeout(1300);
   assert.equal(await page.locator('.ui-toast').count(), 1);
-  assert.equal(await page.locator('.ui-toast span').textContent(), 'tomato deleted');
+  assert.equal(await page.locator('.ui-toast span').textContent(), 'First deleted');
   await page.evaluate(() => { const r = document.querySelector('.ui-toast').getBoundingClientRect(); touch('touchstart', 60, r.top + 10); touch('touchmove', 60, r.top + 50); touch('touchend', 60, r.top + 50); });
   await page.waitForTimeout(500);
   assert.equal(await page.locator('.ui-toast').count(), 0);
-  await page.evaluate(() => { document.querySelector('[data-tab=trees]').click(); });
+  await page.evaluate(() => { document.querySelector('[data-tab=parts]').click(); });
 
   // The search bar rises before the keyboard is there and then sits on top of it.
   const bar = () => page.evaluate(() => Math.round(innerHeight - document.querySelector('.ui-search').getBoundingClientRect().bottom));
@@ -221,7 +221,7 @@ const assert = require('node:assert/strict');
   assert.equal(await listTop(), room);
   const tabs = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-tabs')).visibility);
   assert.equal(await tabs(), 'hidden');
-  await page.keyboard.type('oa');
+  await page.keyboard.type('rot');
   await page.waitForTimeout(250);
   assert.equal(await page.locator('.row').count(), 1);
   // A drag elsewhere only closes the keyboard; a tap also does what it does.
@@ -234,7 +234,7 @@ const assert = require('node:assert/strict');
   await page.evaluate(() => { touch('touchstart', 200, 30); touch('touchend', 200, 30); document.querySelector('.row').click(); });
   await page.evaluate(() => keyboard(0));
   await page.waitForTimeout(800);
-  assert.equal(await title(), 'Oak');
+  assert.equal(await title(), 'Rotation');
   assert.equal(await focused(), false);
 
   assert.deepEqual(errors, []);
