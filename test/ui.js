@@ -46,6 +46,9 @@ const assert = require('node:assert/strict');
   const held = await page.evaluate(() => [...document.querySelectorAll('.page')].map((p) => Math.round(p.getBoundingClientRect().left)));
   assert.equal(held.length, 2);
   assert.ok(held[1] > 170 && held[1] < 200, `over at ${held[1]}`);
+  // The shadow fades with the distance.
+  const shade = await page.evaluate(() => Number(document.querySelector('.ui-shade').style.opacity));
+  assert.ok(shade > 0.4 && shade < 0.6, `shadow ${shade}`);
   assert.ok(held[0] < -50 && held[0] > -75, `under at ${held[0]}`);
   // Taken back: it stays.
   await page.evaluate(async () => {
@@ -55,6 +58,7 @@ const assert = require('node:assert/strict');
   await page.waitForTimeout(800);
   assert.equal(await title(), 'Rotation');
   assert.equal(await page.evaluate(() => document.querySelector('.page').getAttribute('style') || ''), '');
+  assert.equal(await page.locator('.ui-shade').count(), 0);
 
   // A short slow drag springs back, a flick goes back, and so does the button.
   await page.evaluate(() => drag(5, 100, 400, { hold: 150 }));

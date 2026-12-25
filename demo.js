@@ -18,7 +18,7 @@ function h(tag, props = {}, ...children) {
 }
 const svg = (body) => `<svg viewBox="0 0 24 24">${body}</svg>`;
 const button = (label, onclick) => h('button', { className: 'btn', onclick }, label);
-const menu = (...rows) => h('div', { className: 'ui-list' }, ...rows);
+const menu = (...rows) => h('div', { className: 'ui-list menu' }, ...rows);
 const list = (...children) => h('div', { className: 'scroll' }, ...children);
 
 const stage = document.getElementById('stage');
@@ -44,8 +44,8 @@ const PARTS = {
     parts: () => [composer({ placeholder: 'Message', draft: 'demo.draft', submit: async (text) => { toast(`Sent: ${text}`); } }).box],
   },
   Menus: {
-    text: ['Rows that open something, like the list before this page, are connected and only the ends of the list are round. A swiped row slides inside the list, and its neighbours stay connected when it goes.'],
-    parts: () => [menu(['One', 'Two', 'Three'].map((name) => deletableRow(name)))],
+    text: ['Rows that open something, like the list before this page, have an arrow. They are connected and only the ends of the list are round. A swiped row slides inside the list, and its neighbours stay connected when it goes.'],
+    parts: () => [h('div', { className: 'ui-list' }, ['One', 'Two', 'Three'].map((name) => deletableRow(name)))],
   },
   'Search results': {
     text: ['These rows lie on the page itself, without a box, and each has a line under it.'],
