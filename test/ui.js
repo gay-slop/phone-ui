@@ -33,7 +33,7 @@ const assert = require('node:assert/strict');
     };
   });
   await page.goto(`${process.argv[2]}?edge`);
-  const title = () => page.evaluate(() => [...document.querySelectorAll('.page')].at(-1).querySelector('h1')?.textContent || '');
+  const title = () => page.evaluate(() => [...document.querySelectorAll('.page')].at(-1).querySelector('h1:not(.ui-large-title)')?.textContent || '');
   const count = () => page.locator('.page').count();
   const open = async (name) => { await page.getByRole('button', { name, exact: true }).last().click(); await page.waitForTimeout(800); };
 
@@ -249,6 +249,44 @@ const assert = require('node:assert/strict');
   await page.waitForTimeout(800);
   assert.equal(await page.locator('.row:not([hidden]) button').textContent(), '1');
   assert.equal(await focused(), false);
+
+  // A title shrinks when its page scrolls: over a page, next to the arrow, and above sub-tabs.
+  const small = () => page.evaluate(() => { const b = [...document.querySelectorAll('.ui-title')].at(-1); return b.classList.contains('small') && b.querySelector('.ui-title-small').textContent; });
+  const scroll = async (y) => { await page.evaluate((y) => { [...document.querySelectorAll('.scroll')].at(-1).scrollTop = y; }, y); await page.waitForTimeout(100); };
+  await page.locator('.ui-search input').fill('');
+  await page.waitForTimeout(400);
+  assert.equal(await small(), false);
+  await scroll(200);
+  assert.equal(await small(), 'Rows');
+  await scroll(0);
+  assert.equal(await small(), false);
+  await page.evaluate(() => document.querySelector('[data-tab=parts]').click());
+  await open('Titles');
+  assert.equal(await small(), false);
+  await scroll(200);
+  assert.equal(await small(), 'Titles');
+
+  // The button over the pages comes and goes with one of them.
+  const float = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-float')).opacity);
+  await open('Back');
+  assert.equal(await float(), '0');
+  await open('Floating button');
+  assert.equal(await float(), '1');
+  await page.locator('.ui-float').click();
+  assert.equal(await page.locator('.ui-float').getAttribute('data-count'), '1');
+  await open('Back');
+
+  // The field sends when the finger lands beside its button, and a draft survives.
+  await open('Message field');
+  await page.locator('.ui-compose textarea').click();
+  await page.keyboard.type('hello');
+  assert.equal(await page.evaluate(() => localStorage.getItem('demo.draft')), 'hello');
+  const at = await page.locator('.ui-compose button').boundingBox();
+  await page.touchscreen.tap(at.x + at.width + 6, at.y + 20);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.ui-toast span').textContent(), 'Sent: hello');
+  assert.equal(await page.locator('.ui-compose textarea').inputValue(), '');
+  assert.equal(await page.evaluate(() => localStorage.getItem('demo.draft')), null);
 
   assert.deepEqual(errors, []);
   await page.setViewportSize({ width: 852, height: 393 });

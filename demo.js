@@ -1,11 +1,14 @@
 // Every part of the library, with what should happen when it is tried. Also the app that ui.js tests.
 import { backGesture } from './src/back.js';
+import { composer } from './src/compose.js';
+import { floatButton } from './src/float.js';
 import { tabHistory } from './src/history.js';
 import { searchBar } from './src/search.js';
 import { shell } from './src/shell.js';
 import { subTabs } from './src/subtabs.js';
 import { deletable } from './src/swipe.js';
 import { tabBar } from './src/tabs.js';
+import { largeTitle, titleBar } from './src/title.js';
 import { toast } from './src/toast.js';
 
 function h(tag, props = {}, ...children) {
@@ -29,6 +32,16 @@ const PARTS = {
       'Let go early and it springs back. A quick flick goes back from any distance.'],
   },
   'Back button': { text: ['The arrow plays the same slide as the swipe.'] },
+  Titles: {
+    text: ['Scroll a tab: its large title goes up, and a small one takes its place in a bar at the top.',
+      'A page like this one does the same with its heading, next to the arrow. On the Sub-tabs tab the title makes way inside its own line.',
+      ...Array.from({ length: 24 }, (_, i) => `Line ${i + 1} to scroll past.`)],
+  },
+  'Floating button': { text: ['It is here only for this page. It does not move with the page when you go back, and the number counts taps.'] },
+  'Message field': {
+    text: ['The field grows with the text, and sends also when the finger lands a little beside the button. Unsent text is still there after going back.'],
+    parts: () => [composer({ placeholder: 'Message', draft: 'demo.draft', submit: async (text) => { toast(`Sent: ${text}`); } }).box],
+  },
   Search: {
     text: ['On the Rows tab, the list fades out behind the search field.',
       'Tap the field: it jumps on top of the keyboard, the fade grows and the tabs hide.',
@@ -62,12 +75,12 @@ const PARTS = {
   },
 };
 
-const partsList = () => list(Object.keys(PARTS).map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name)));
+const partsList = () => list(largeTitle('Parts'), Object.keys(PARTS).map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name)));
 
 const partPage = (name) => list(h('h1', {}, name), PARTS[name].text.map((t) => h('p', {}, t)), h('div', { className: 'parts' }, PARTS[name].parts?.() ?? []));
 
 const levelPage = (level) => list(
-  level ? h('h1', {}, `Level ${level}`) : [],
+  level ? h('h1', {}, `Level ${level}`) : largeTitle('History'),
   h('p', {}, level ? 'Switch to another tab and come back: this level is still here. Tapping the open tab goes back to the start.'
     : 'Each tab keeps its own history. Open a few levels, then go back one by one.'),
   button(`Open level ${level + 1}`, () => open({ level: level + 1 })),
@@ -105,6 +118,7 @@ function rowsPage() {
     return el;
   };
   const rows = list(
+    largeTitle('Rows'),
     h('p', {}, 'Scrolling should never start a swipe. A short swipe to the left shows the button, one past the middle deletes. The number counts taps. Reopen the app to get all rows back.'),
     Array.from({ length: 60 }, (_, i) => deletableRow(`Row ${i + 1}${i % 6 === 5 ? ', with a longer text that takes up more than one line of the list' : ''}`, count())),
   );
@@ -117,26 +131,44 @@ function rowsPage() {
 
 function build(entry) {
   const el = h('div', { className: 'page' });
-  if (history.trail().indexOf(entry) > 0) {
+  const inside = history.trail().indexOf(entry) > 0;
+  let bar;
+  if (inside) {
     const back = h('button', { className: 'back', ariaLabel: 'Back', onclick: () => pages.back() });
     back.innerHTML = svg('<path d="M15 5l-7 7 7 7"/>');
-    el.append(back);
+    bar = titleBar({ lead: back });
+  } else {
+    bar = titleBar(entry.subs ? { large: 'Sub-tabs' } : { over: true });
   }
+  el.append(bar.el);
+  const follow = () => {
+    const scroller = [...el.querySelectorAll('.scroll')].at(-1);
+    bar.follow(scroller, scroller.querySelector('h1'));
+  };
   if (entry.parts) el.append(partsList());
   else if (entry.part) el.append(partPage(entry.part));
   else if (entry.rows) el.append(...rowsPage());
-  else if (entry.subs) el.append(subTabs({ tabs: Object.keys(PANELS).map((id) => ({ id, label: id })), panel: (id) => ({ el: h('div', {}, PANELS[id]()) }) }).el);
+  else if (entry.subs) el.append(subTabs({ changed: follow, tabs: Object.keys(PANELS).map((id) => ({ id, label: id })), panel: (id) => ({ el: h('div', {}, PANELS[id]()) }) }).el);
   else el.append(levelPage(entry.level));
+  titles.set(el, follow);
   return el;
 }
 
+// What each page's title has to do once it is in the document.
+const titles = new WeakMap();
 // Pages stay as they were left until they are popped.
 const built = new WeakMap();
 const page = (entry) => {
   if (!built.has(entry)) built.set(entry, build(entry));
   return built.get(entry);
 };
-const draw = () => stage.replaceChildren(page(history.current));
+let taps = 0;
+const float = floatButton({
+  parent: document.getElementById('over'), label: 'Count', onclick: () => { taps += 1; float.count(taps); },
+  icon: h('i', { innerHTML: svg('<path d="M12 5v14M5 12h14"/>') }),
+});
+const floating = () => float.show(history.current.part === 'Floating button');
+const draw = () => { stage.replaceChildren(page(history.current)); titles.get(page(history.current))(); floating(); };
 
 const pages = backGesture({
   stage,
@@ -145,6 +177,7 @@ const pages = backGesture({
     const over = page(history.current);
     const under = page(history.previous);
     stage.prepend(under);
+    titles.get(under)();
     return { over, under };
   },
   end: draw,
@@ -157,6 +190,8 @@ function open(entry) {
   const under = page(history.current);
   history.push(entry);
   stage.append(page(entry));
+  titles.get(page(entry))();
+  floating();
   pages.enter(page(entry), under, draw);
 }
 

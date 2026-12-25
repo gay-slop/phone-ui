@@ -1,6 +1,6 @@
 # phone-ui
 
-The shared parts of my iPhone web apps: per-tab history, back swipe, bottom tabs, tabs inside a tab that swipe sideways, rows that are swiped away, messages with an undo, a search bar that rises above the keyboard, and fixes for rotation and the blurred status bar.
+The shared parts of my iPhone web apps: per-tab history, back swipe, bottom tabs, tabs inside a tab that swipe sideways, titles that shrink when scrolling, a button that floats over the pages, a text field that sends, rows that are swiped away, messages with an undo, a search bar that rises above the keyboard, and fixes for rotation and the blurred status bar.
 
 https://gay-slop.github.io/phone-ui/
 
