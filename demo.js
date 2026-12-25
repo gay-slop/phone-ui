@@ -18,7 +18,7 @@ function h(tag, props = {}, ...children) {
 }
 const svg = (body) => `<svg viewBox="0 0 24 24">${body}</svg>`;
 const button = (label, onclick) => h('button', { className: 'btn', onclick }, label);
-const rowsOf = (...rows) => h('div', { className: 'ui-list' }, ...rows);
+const menu = (...rows) => h('div', { className: 'ui-list' }, ...rows);
 const list = (...children) => h('div', { className: 'scroll' }, ...children);
 
 const stage = document.getElementById('stage');
@@ -43,9 +43,9 @@ const PARTS = {
     text: ['The field grows with the text, and sends also when the finger lands a little beside the button. Unsent text is still there after going back.'],
     parts: () => [composer({ placeholder: 'Message', draft: 'demo.draft', submit: async (text) => { toast(`Sent: ${text}`); } }).box],
   },
-  Lists: {
-    text: ['The rows are connected and only the ends of the list are round. A swiped row slides inside the list, and its neighbours stay connected when it goes.'],
-    parts: () => [rowsOf(['One', 'Two', 'Three'].map((name) => deletableRow(name)))],
+  Menus: {
+    text: ['Rows that open something, like the list before this page, are connected and only the ends of the list are round. A swiped row slides inside the list, and its neighbours stay connected when it goes.'],
+    parts: () => [menu(['One', 'Two', 'Three'].map((name) => deletableRow(name)))],
   },
   Search: {
     text: ['On the Rows tab, the list fades out behind the search field.',
@@ -80,7 +80,7 @@ const PARTS = {
   },
 };
 
-const partsList = () => list(largeTitle('Parts'), rowsOf(Object.keys(PARTS).map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name))));
+const partsList = () => list(largeTitle('Parts'), menu(Object.keys(PARTS).map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name))));
 
 const partPage = (name) => list(h('h1', {}, name), PARTS[name].text.map((t) => h('p', {}, t)), h('div', { className: 'parts' }, PARTS[name].parts?.() ?? []));
 
@@ -107,7 +107,8 @@ function swipeRow(name, options, ...more) {
 const PANELS = {
   Rows: () => list(
     h('p', {}, 'Swipe sideways below the rows to change the sub-tab. On a row, a swipe to the left deletes it instead; the fourth is archived.'),
-    rowsOf(['First', 'Second', 'Third'].map((name) => deletableRow(name)), swipeRow('Fourth', { archive: true })),
+    ['First', 'Second', 'Third'].map((name) => deletableRow(name)),
+    swipeRow('Fourth', { archive: true }),
   ),
   Strip: () => list(
     h('p', {}, 'The strip scrolls sideways. Once it is at its end, the same swipe changes the sub-tab.'),
@@ -124,7 +125,7 @@ function rowsPage() {
   const rows = list(
     largeTitle('Rows'),
     h('p', {}, 'Scrolling should never start a swipe. A short swipe to the left shows the button, one past the middle deletes. The number counts taps. Reopen the app to get all rows back.'),
-    rowsOf(Array.from({ length: 60 }, (_, i) => deletableRow(`Row ${i + 1}${i % 6 === 5 ? ', with a longer text that takes up more than one line of the list' : ''}`, count()))),
+    Array.from({ length: 60 }, (_, i) => deletableRow(`Row ${i + 1}${i % 6 === 5 ? ', with a longer text that takes up more than one line of the list' : ''}`, count())),
   );
   const filter = (query) => {
     for (const row of rows.querySelectorAll('.row')) row.hidden = !row.querySelector('span').textContent.toLowerCase().includes(query.trim().toLowerCase());

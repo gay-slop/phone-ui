@@ -333,9 +333,10 @@
 }
 .ui-typing .ui-toast { bottom: calc(var(--ui-typing-height) + 8px); }
 
-/* ---- lists ---- */
+/* ---- menus ---- */
 
-/* Connected rows, as on iOS: only the ends are round, and a line that starts at the text divides them.
+/* For menus, and for short rows with little inside. Tasks, events and other things with more to them are
+   better as separate cards. Connected rows, as on iOS: only the ends are round, and a line that starts at the text divides them.
    Every child is a row; the app gives it its padding. */
 .ui-list { flex: none; overflow: hidden; border-radius: var(--radius-l, 16px); background: var(--card); }
 .ui-list:empty { display: none; }
