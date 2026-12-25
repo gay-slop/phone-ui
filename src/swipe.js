@@ -24,6 +24,7 @@ export const swiping = {
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The button is a part of the row to its right, as wide as the room that the row leaves.
 function place(row, x) {
+  row.uiAt = x;
   row.style.transform = x ? `translateX(${-x}px)` : '';
   row.uiDelete.style.width = `${Math.max(0, x - 8)}px`;
 }
@@ -40,14 +41,38 @@ function button(row) {
   row.append(el);
 }
 
-/** Moves a row to `x` pixels from its place. */
-function glide(row, x, done = () => {}) {
-  row.classList.add('ui-gliding');
-  place(row, x);
-  setTimeout(() => { row.classList.remove('ui-gliding'); done(); }, still() ? 0 : 220);
+/**
+ * Moves a row to `x` pixels from its place, going on at the `speed` of the finger, like a spring. Not a
+ * CSS transition: Safari would move the row and widen the button in different threads, and it shows.
+ */
+function glide(row, x, done = () => {}, speed = 0) {
+  const from = row.uiAt || 0;
+  const off = from - x;
+  const stiff = 0.02;
+  const began = performance.now();
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    row.uiMoving = false;
+    place(row, x);
+    done();
+  };
+  row.uiMoving = true;
+  const step = () => {
+    if (over) return;
+    const t = performance.now() - began;
+    const at = x + (off + (speed + stiff * off) * t) * Math.exp(-stiff * t);
+    if (still() || t > 420 || (t > 60 && Math.abs(at - x) < 0.4)) { finish(); return; }
+    place(row, Math.max(0, at));
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  // Frames stop when the app is put away.
+  setTimeout(finish, 700);
 }
 
-function close(row) {
+function close(row, speed = 0) {
   if (open === row) open = null;
   busy += 1;
   glide(row, 0, () => {
@@ -55,20 +80,21 @@ function close(row) {
     row.uiDelete = null;
     busy -= 1;
     if (!swiping.busy) settled();
-  });
+  }, speed);
 }
 
 function reset(row) {
   row.removeAttribute('style');
+  row.uiAt = 0;
   row.uiDelete?.remove();
   row.uiDelete = null;
 }
 
-async function remove(row) {
+async function remove(row, speed = 0) {
   if (open === row) open = null;
   busy += 1;
   const { remove: work } = rows.get(row);
-  await new Promise((r) => glide(row, row.offsetWidth + 8, r));
+  await new Promise((r) => glide(row, row.offsetWidth + 8, r, speed));
   // The rows below move up.
   const height = row.offsetHeight;
   const style = getComputedStyle(row);
@@ -99,7 +125,7 @@ function start(target, x, y) {
     return;
   }
   const row = target.closest?.('.ui-swipe');
-  if (!row || !rows.has(row) || target.closest('.ui-delete')) return;
+  if (!row || !rows.has(row) || row.uiMoving || target.closest('.ui-delete')) return;
   drag = { row, target, x, y, base: open === row ? OPEN : 0, trail: trail() };
 }
 
@@ -108,7 +134,12 @@ function move(e, x, y) {
   const dx = x - drag.x;
   if (!drag.on) {
     const dy = Math.abs(y - drag.y);
-    if (!e.cancelable || (dy > 10 && dy > Math.abs(dx)) || (dx > 0 && !drag.base && Math.abs(dx) > dy)) { drag = null; return; }
+    if (!e.cancelable || (dy > 10 && dy > Math.abs(dx)) || (dx > 0 && !drag.base && Math.abs(dx) > dy)) {
+      // Scrolling puts the button away.
+      if (drag.base) close(drag.row);
+      drag = null;
+      return;
+    }
     if (Math.abs(dx) <= dy) return;
     if (!drag.base && partDrags(drag.target, -1, '[data-no-swipe]')) { drag = null; return; }
     e.preventDefault();
@@ -117,7 +148,6 @@ function move(e, x, y) {
     document.activeElement?.blur();
     drag.on = true;
     drag.start = dx;
-    drag.row.classList.remove('ui-gliding');
     button(drag.row);
   }
   e.preventDefault();
@@ -142,11 +172,11 @@ function end(e, cancelled) {
   e.stopPropagation();
   const { row, at } = mine;
   const speed = mine.trail.speed(e.timeStamp);
-  if (!cancelled && at > row.offsetWidth * 0.55) remove(row);
+  if (!cancelled && at > row.offsetWidth * 0.55) remove(row, speed);
   else if (!cancelled && speed > -0.3 && (at > OPEN * 0.5 || speed > 0.3)) {
     open = row;
-    glide(row, OPEN);
-  } else close(row);
+    glide(row, OPEN, undefined, speed);
+  } else close(row, speed);
 }
 
 // The click that follows a swipe, or a touch that only put a button away.

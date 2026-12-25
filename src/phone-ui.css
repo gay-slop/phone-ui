@@ -196,7 +196,6 @@
 /* ---- rows that are swiped away ---- */
 
 .ui-swipe { position: relative; }
-.ui-gliding, .ui-gliding > .ui-delete { transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.3, 1), width 0.22s cubic-bezier(0.25, 0.8, 0.3, 1); }
 .ui-delete {
   position: absolute;
   top: 0;
