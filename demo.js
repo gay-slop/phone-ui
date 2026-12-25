@@ -18,7 +18,7 @@ const button = (label, onclick) => h('button', { className: 'btn', onclick }, la
 const list = (...children) => h('div', { className: 'scroll' }, ...children);
 
 const stage = document.getElementById('stage');
-const history = tabHistory({ parts: [{ search: true }], history: [{ level: 0 }], subs: [{ subs: true }], rows: [{ rows: true }] });
+const history = tabHistory({ parts: [{ parts: true }], history: [{ level: 0 }], subs: [{ subs: true }], rows: [{ rows: true }] });
 
 const COLOURS = ['bg', 'card', 'raised', 'selected', 'float', 'line', 'dim', 'text', 'accent', 'tint', 'good', 'warn', 'bad'];
 
@@ -30,8 +30,9 @@ const PARTS = {
   },
   'Back button': { text: ['The arrow plays the same slide as the swipe.'] },
   Search: {
-    text: ['On the list, tap the search field: it jumps on top of the keyboard, the page fades out behind it and the tabs hide.',
-      'A tap on a result opens it at once. A drag only closes the keyboard.'],
+    text: ['On the Rows tab, the list fades out behind the search field.',
+      'Tap the field: it jumps on top of the keyboard, the fade grows and the tabs hide.',
+      'While typing, a tap on the number of a row counts at once. A drag only closes the keyboard.'],
   },
   Messages: {
     text: ['They show above the tabs, one at a time. Push one down to put it away.'],
@@ -61,14 +62,7 @@ const PARTS = {
   },
 };
 
-function partsList() {
-  const rows = list();
-  const fill = (query) => rows.replaceChildren(...Object.keys(PARTS)
-    .filter((name) => name.toLowerCase().includes(query.trim().toLowerCase()))
-    .map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name)));
-  fill('');
-  return [rows, searchBar({ placeholder: 'Search', onInput: fill, onSubmit: fill }).el];
-}
+const partsList = () => list(Object.keys(PARTS).map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name)));
 
 const partPage = (name) => list(h('h1', {}, name), PARTS[name].text.map((t) => h('p', {}, t)), h('div', { className: 'parts' }, PARTS[name].parts?.() ?? []));
 
@@ -108,10 +102,15 @@ function rowsPage() {
     const el = h('button', { ariaLabel: 'Taps', onclick: () => { el.textContent = Number(el.textContent) + 1; } }, '0');
     return el;
   };
-  return list(
+  const rows = list(
     h('p', {}, 'Scrolling should never start a swipe. A short swipe to the left shows the button, one past the middle deletes. The number counts taps. Reopen the app to get all rows back.'),
     Array.from({ length: 60 }, (_, i) => deletableRow(`Row ${i + 1}${i % 6 === 5 ? ', with a longer text that takes up more than one line of the list' : ''}`, count())),
   );
+  const filter = (query) => {
+    for (const row of rows.querySelectorAll('.row')) row.hidden = !row.querySelector('span').textContent.toLowerCase().includes(query.trim().toLowerCase());
+    rows.scrollTop = 0;
+  };
+  return [rows, searchBar({ placeholder: 'Search', onInput: filter, onSubmit: filter }).el];
 }
 
 function build(entry) {
@@ -121,9 +120,9 @@ function build(entry) {
     back.innerHTML = svg('<path d="M15 5l-7 7 7 7"/>');
     el.append(back);
   }
-  if (entry.search) el.append(...partsList());
+  if (entry.parts) el.append(partsList());
   else if (entry.part) el.append(partPage(entry.part));
-  else if (entry.rows) el.append(rowsPage());
+  else if (entry.rows) el.append(...rowsPage());
   else if (entry.subs) el.append(subTabs({ tabs: Object.keys(PANELS).map((id) => ({ id, label: id })), panel: (id) => ({ el: h('div', {}, PANELS[id]()) }) }).el);
   else el.append(levelPage(entry.level));
   return el;

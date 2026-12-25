@@ -210,6 +210,19 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('.ui-toast').count(), 0);
   await page.evaluate(() => { document.querySelector('[data-tab=parts]').click(); });
 
+  // The list goes on behind the search bar, and its last row can be scrolled clear of it.
+  await page.evaluate(() => { document.querySelector('[data-tab=rows]').click(); });
+  const ends = await page.evaluate(() => {
+    const s = document.querySelector('.scroll');
+    const field = document.querySelector('.ui-search').getBoundingClientRect();
+    s.scrollTop = s.scrollHeight;
+    const last = [...document.querySelectorAll('.row')].at(-1).getBoundingClientRect();
+    s.scrollTop = 0;
+    return { behind: s.getBoundingClientRect().bottom - field.top, clear: field.top - last.bottom };
+  });
+  assert.equal(Math.round(ends.behind), 60);
+  assert.ok(ends.clear >= 28, `last row ${ends.clear} above the field`);
+
   // The search bar rises before the keyboard is there and then sits on top of it.
   const bar = () => page.evaluate(() => Math.round(innerHeight - document.querySelector('.ui-search').getBoundingClientRect().bottom));
   const listTop = () => page.evaluate(() => document.querySelector('.scroll').getBoundingClientRect().height);
@@ -221,9 +234,9 @@ const assert = require('node:assert/strict');
   assert.equal(await listTop(), room);
   const tabs = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-tabs')).visibility);
   assert.equal(await tabs(), 'hidden');
-  await page.keyboard.type('rot');
+  await page.keyboard.type('row 12');
   await page.waitForTimeout(250);
-  assert.equal(await page.locator('.row').count(), 1);
+  assert.equal(await page.locator('.row:not([hidden])').count(), 1);
   // A drag elsewhere only closes the keyboard; a tap also does what it does.
   const focused = () => page.evaluate(() => document.activeElement.matches('input'));
   await page.evaluate(() => { touch('touchstart', 200, 300); touch('touchmove', 200, 280); touch('touchend', 200, 280); });
@@ -231,10 +244,10 @@ const assert = require('node:assert/strict');
   assert.equal(await bar(), low);
   assert.equal(await tabs(), 'visible');
   await page.locator('.ui-search input').click();
-  await page.evaluate(() => { touch('touchstart', 200, 30); touch('touchend', 200, 30); document.querySelector('.row').click(); });
+  await page.evaluate(() => { touch('touchstart', 200, 30); touch('touchend', 200, 30); document.querySelector('.row:not([hidden]) button').click(); });
   await page.evaluate(() => keyboard(0));
   await page.waitForTimeout(800);
-  assert.equal(await title(), 'Rotation');
+  assert.equal(await page.locator('.row:not([hidden]) button').textContent(), '1');
   assert.equal(await focused(), false);
 
   assert.deepEqual(errors, []);

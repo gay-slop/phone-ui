@@ -1,6 +1,7 @@
 /* Colours come from theme.css or from the app: --bg, --card, --raised, --line, --text, --dim and --accent. */
 :root {
   --ui-tabs-height: calc(54px + max(6px, env(safe-area-inset-bottom) - 10px));
+  --ui-search-height: 60px;
 }
 
 /* ---- pages that slide ---- */
@@ -128,9 +129,35 @@
 
 /* ---- search bar ---- */
 
-.ui-search { flex: none; box-sizing: border-box; margin: 0; padding: 8px 12px; background: var(--bg); }
-.ui-search-field { display: flex; align-items: center; height: 44px; padding-left: 12px; border-radius: var(--radius-l, 16px); background: var(--card); }
-.ui-raised .ui-search-field { background: var(--raised, var(--line)); }
+/* Lies over the end of the list before it, which fades out behind the field. The list needs
+   padding-bottom: calc(var(--ui-search-height) + 28px) to show its last row in full. */
+.ui-search {
+  position: relative;
+  z-index: 0;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--ui-search-height);
+  margin: calc(-1 * var(--ui-search-height)) 0 0;
+  padding: 8px 12px;
+  background: none;
+  pointer-events: none;
+}
+.ui-search > * { pointer-events: auto; }
+.ui-search:not(.ui-raised)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -44px 0 0;
+  background: linear-gradient(to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--bg) 6%, transparent) 12px,
+    color-mix(in srgb, var(--bg) 22%, transparent) 25px,
+    color-mix(in srgb, var(--bg) 48%, transparent) 39px,
+    color-mix(in srgb, var(--bg) 74%, transparent) 53px,
+    color-mix(in srgb, var(--bg) 92%, transparent) 66px,
+    var(--bg) 78px);
+}
+.ui-search-field { display: flex; align-items: center; height: 44px; padding-left: 12px; border-radius: var(--radius-l, 16px); background: var(--raised, var(--line)); }
 .ui-search-lead { flex: none; width: 20px; height: 20px; color: var(--dim); }
 .ui-search svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ui-search input {
