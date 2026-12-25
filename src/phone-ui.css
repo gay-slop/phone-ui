@@ -11,10 +11,20 @@
 /* ---- titles ---- */
 
 .ui-large-title { margin: 0; font: 700 32px/40px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.2px; }
-.ui-title { position: relative; flex: none; display: flex; align-items: center; height: 44px; overflow: hidden; }
-.ui-title:has(> .ui-large-title) { height: 48px; padding: 0 16px; }
-.ui-title.over { position: absolute; z-index: 1; top: 0; left: 0; right: 0; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
-.ui-title.over.small { opacity: 1; }
+.ui-title { position: absolute; z-index: 1; top: 0; left: 0; right: 0; display: flex; align-items: center; height: 44px; pointer-events: none; }
+.ui-title > button { pointer-events: auto; }
+.ui-title::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.ui-title.filled::before { opacity: 1; }
 .ui-title-small {
   position: absolute;
   left: 56px;
@@ -29,8 +39,6 @@
   transition: opacity 0.2s;
 }
 .ui-title.small .ui-title-small { opacity: 1; }
-.ui-title::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); opacity: 0; transition: opacity 0.2s; }
-.ui-title.small:not(:has(> .ui-large-title))::after { opacity: 1; }
 
 /* ---- a button over the pages ---- */
 

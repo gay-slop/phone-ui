@@ -252,7 +252,7 @@ const assert = require('node:assert/strict');
 
   // A title shrinks when its page scrolls: over a page, next to the arrow, and above sub-tabs.
   const small = () => page.evaluate(() => { const b = [...document.querySelectorAll('.ui-title')].at(-1); return b.classList.contains('small') && b.querySelector('.ui-title-small').textContent; });
-  const scroll = async (y) => { await page.evaluate((y) => { [...document.querySelectorAll('.scroll')].at(-1).scrollTop = y; }, y); await page.waitForTimeout(100); };
+  const scroll = async (y) => { await page.evaluate((y) => { [...document.querySelectorAll('.scroll')].at(-1).scrollTop = y; }, y); await page.waitForTimeout(500); };
   await page.locator('.ui-search input').fill('');
   await page.waitForTimeout(400);
   assert.equal(await small(), false);

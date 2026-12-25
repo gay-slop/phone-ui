@@ -34,7 +34,7 @@ const PARTS = {
   'Back button': { text: ['The arrow plays the same slide as the swipe.'] },
   Titles: {
     text: ['Scroll a tab: its large title goes up, and a small one takes its place in a bar at the top.',
-      'A page like this one does the same with its heading, next to the arrow. On the Sub-tabs tab the title makes way inside its own line.',
+      'A page like this one does the same with its heading, next to the arrow.',
       ...Array.from({ length: 24 }, (_, i) => `Line ${i + 1} to scroll past.`)],
   },
   'Floating button': { text: ['It is here only for this page. It does not move with the page when you go back, and the number counts taps.'] },
@@ -137,18 +137,18 @@ function build(entry) {
     const back = h('button', { className: 'back', ariaLabel: 'Back', onclick: () => pages.back() });
     back.innerHTML = svg('<path d="M15 5l-7 7 7 7"/>');
     bar = titleBar({ lead: back });
-  } else {
-    bar = titleBar(entry.subs ? { large: 'Sub-tabs' } : { over: true });
+  } else if (!entry.subs) {
+    bar = titleBar();
   }
-  el.append(bar.el);
+  if (bar) el.append(bar.el);
   const follow = () => {
-    const scroller = [...el.querySelectorAll('.scroll')].at(-1);
-    bar.follow(scroller, scroller.querySelector('h1'));
+    const scroller = el.querySelector('.scroll');
+    bar?.follow(scroller, scroller.querySelector('h1'));
   };
   if (entry.parts) el.append(partsList());
   else if (entry.part) el.append(partPage(entry.part));
   else if (entry.rows) el.append(...rowsPage());
-  else if (entry.subs) el.append(subTabs({ changed: follow, tabs: Object.keys(PANELS).map((id) => ({ id, label: id })), panel: (id) => ({ el: h('div', {}, PANELS[id]()) }) }).el);
+  else if (entry.subs) el.append(subTabs({ tabs: Object.keys(PANELS).map((id) => ({ id, label: id })), panel: (id) => ({ el: h('div', {}, PANELS[id]()) }) }).el);
   else el.append(levelPage(entry.level));
   titles.set(el, follow);
   return el;
