@@ -333,6 +333,26 @@
 }
 .ui-typing .ui-toast { bottom: calc(var(--ui-typing-height) + 8px); }
 
+/* ---- lists ---- */
+
+/* Connected rows, as on iOS: only the ends are round, and a line that starts at the text divides them.
+   Every child is a row; the app gives it its padding. */
+.ui-list { flex: none; overflow: hidden; border-radius: var(--radius-l, 16px); background: var(--card); }
+.ui-list:empty { display: none; }
+.ui-list > * { position: relative; margin: 0 !important; border-radius: 0 !important; }
+/* Over the end of the row before. The first one that shows has it just outside the list. */
+.ui-list > *::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  left: var(--ui-list-inset, 14px);
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
 /* ---- rows that are swiped away ---- */
 
 .ui-swipe { position: relative; }
@@ -367,4 +387,5 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.ui-list > * > .ui-delete { left: 100%; border-radius: 0; }
 .ui-delete.full svg { left: 26px; transform: translate(-50%, -50%) scale(1.15); }

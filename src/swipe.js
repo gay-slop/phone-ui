@@ -23,11 +23,13 @@ export const swiping = {
 };
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Between the row and the button: none in a list of connected rows.
+const gap = (row) => (row.parentElement?.classList.contains('ui-list') ? 0 : 8);
 // The button is a part of the row to its right, as wide as the room that the row leaves.
 function place(row, x) {
   row.uiAt = x;
   row.style.transform = x ? `translateX(${-x}px)` : '';
-  row.uiDelete.style.width = `${Math.max(0, x - 8)}px`;
+  row.uiDelete.style.width = `${Math.max(0, x - gap(row))}px`;
 }
 
 function button(row) {
@@ -96,13 +98,13 @@ async function remove(row, speed = 0) {
   if (open === row) open = null;
   busy += 1;
   const { remove: work } = rows.get(row);
-  await new Promise((r) => glide(row, row.offsetWidth + 8, r, speed));
+  await new Promise((r) => glide(row, row.offsetWidth + gap(row), r, speed));
   // The rows below move up.
   const height = row.offsetHeight;
   const style = getComputedStyle(row);
-  const gap = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
+  const space = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
   const now = { height: `${height}px`, marginTop: style.marginTop, marginBottom: style.marginBottom, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom };
-  const none = { height: '0px', minHeight: '0px', marginTop: '0px', marginBottom: `${-gap}px`, paddingTop: '0px', paddingBottom: '0px' };
+  const none = { height: '0px', minHeight: '0px', marginTop: '0px', marginBottom: `${-space}px`, paddingTop: '0px', paddingBottom: '0px' };
   row.style.overflow = 'hidden';
   row.style.visibility = 'hidden';
   row.animate([{ ...now, minHeight: '0px' }, none], { duration: still() ? 0 : 200, easing: 'ease-out' });
