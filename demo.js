@@ -47,6 +47,10 @@ const PARTS = {
     text: ['Rows that open something, like the list before this page, are connected and only the ends of the list are round. A swiped row slides inside the list, and its neighbours stay connected when it goes.'],
     parts: () => [menu(['One', 'Two', 'Three'].map((name) => deletableRow(name)))],
   },
+  'Search results': {
+    text: ['These rows lie on the page itself, without a box, and each has a line under it.'],
+    parts: () => [h('div', { className: 'ui-list plain' }, ['One', 'Two', 'Three'].map((name) => deletableRow(name)))],
+  },
   Search: {
     text: ['On the Rows tab, the list fades out behind the search field.',
       'Tap the field: it jumps on top of the keyboard, the fade grows and the tabs hide.',
