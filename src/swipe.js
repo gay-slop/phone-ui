@@ -125,7 +125,7 @@ function start(target, x, y) {
     return;
   }
   const row = target.closest?.('.ui-swipe');
-  if (!row || !rows.has(row) || row.uiMoving || target.closest('.ui-delete')) return;
+  if (!row || !rows.has(row) || row.uiMoving) return;
   drag = { row, target, x, y, base: open === row ? OPEN : 0, trail: trail() };
 }
 
@@ -163,6 +163,8 @@ function end(e, cancelled) {
   const mine = drag;
   drag = null;
   if (!mine) return;
+  // A tap on the button itself is left to it.
+  if (!mine.on && mine.target?.closest('.ui-delete')) return;
   if (mine.swallow || mine.on || mine.base) swallowed = performance.now();
   if (!mine.on) {
     // A tap on a row whose button shows.
@@ -199,7 +201,7 @@ function listen() {
   on('pointerup', (e) => { if (mouse) end(e, false); mouse = false; }, true);
   on('dragstart', (e) => { if (e.target.closest?.('.ui-swipe')) e.preventDefault(); });
   on('click', (e) => {
-    if (performance.now() - swallowed > 400 || e.target.closest('.ui-delete, .ui-toast')) return;
+    if (performance.now() - swallowed > 400 || e.target.closest('.ui-toast')) return;
     e.preventDefault();
     e.stopPropagation();
   });

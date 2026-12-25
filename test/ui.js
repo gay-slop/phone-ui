@@ -178,6 +178,18 @@ const assert = require('node:assert/strict');
   await page.waitForTimeout(900);
   assert.equal(await rows(), all);
   assert.equal(await page.locator('.ui-toast').count(), 0);
+  // With the button open, a swipe that starts on it goes on; back to where it was, it stays open.
+  await page.evaluate((y) => drag(300, 240, y), y);
+  await page.waitForTimeout(900);
+  await page.evaluate((y) => drag(345, 300, y), y);
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('.ui-delete').count(), 1);
+  await page.evaluate((y) => drag(345, 60, y), y);
+  await page.waitForTimeout(1300);
+  assert.equal(await rows(), all.replace('orange ', ''));
+  await page.locator('.ui-toast button').click();
+  await page.waitForTimeout(400);
+  assert.equal(await rows(), all);
   // Scrolling, also on the row itself, puts it away.
   await page.evaluate((y) => drag(300, 240, y), y);
   await page.waitForTimeout(900);

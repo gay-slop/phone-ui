@@ -10,7 +10,31 @@ import { tabBar } from './src/tabs.js';
 const WORDS = ['Alder', 'Ash', 'Beech', 'Birch', 'Cedar', 'Cherry', 'Cypress', 'Elm', 'Fir', 'Hazel', 'Hornbeam', 'Juniper', 'Larch', 'Lime', 'Maple', 'Oak', 'Pine', 'Poplar', 'Rowan', 'Spruce', 'Walnut', 'Willow', 'Yew'];
 const COLOURS = { Warm: ['tomato', 'orange', 'gold', 'coral'], Cold: ['teal', 'steelblue', 'navy', 'turquoise'], Pale: ['linen', 'lavender', 'mintcream', 'ivory'] };
 const stage = document.getElementById('stage');
-const history = tabHistory({ trees: [{ search: true }], numbers: [{ name: '' }], colours: [{ subs: true }] });
+const history = tabHistory({ trees: [{ search: true }], numbers: [{ name: '' }], colours: [{ subs: true }], rows: [{ rows: true }] });
+
+// Enough rows to scroll far; they are all back when the page is loaded again.
+function rowList() {
+  const list = document.createElement('div');
+  list.className = 'scroll';
+  for (let i = 1; i <= 60; i++) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('span');
+    name.textContent = i % 4 ? `Row ${i}` : `Row ${i}, which has a longer text so that it takes up more than one line of the list`;
+    const count = document.createElement('button');
+    count.textContent = '0';
+    count.setAttribute('aria-label', 'Taps');
+    count.addEventListener('click', () => { count.textContent = Number(count.textContent) + 1; });
+    row.append(name, count);
+    const remove = () => {
+      const next = row.nextSibling;
+      row.remove();
+      toast(`Row ${i} deleted`, { action: 'Undo', run: () => list.insertBefore(deletable(row, remove), next) });
+    };
+    list.append(deletable(row, remove));
+  }
+  return list;
+}
 
 function build(entry) {
   const el = document.createElement('div');
@@ -44,6 +68,10 @@ function build(entry) {
         return { el: panel };
       },
     }).el);
+    return el;
+  }
+  if (entry.rows) {
+    el.append(rowList());
     return el;
   }
   const list = document.createElement('div');
@@ -106,6 +134,7 @@ const tabs = tabBar(document.getElementById('tabs'), [
   { id: 'trees', label: 'Trees', icon: '<svg viewBox="0 0 24 24"><path d="M12 3l6 9H6zM12 9l7 9H5zM12 18v3"/></svg>' },
   { id: 'numbers', label: 'Numbers', icon: '<svg viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M4 15h16"/></svg>' },
   { id: 'colours', label: 'Colours', icon: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>' },
+  { id: 'rows', label: 'Rows', icon: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>' },
 ], (id) => {
   pages.finish();
   if (id === history.tab) history.reset();
