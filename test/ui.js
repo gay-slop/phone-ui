@@ -254,7 +254,7 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('.row:not([hidden]) button').textContent(), '1');
   assert.equal(await focused(), false);
 
-  // A title shrinks when its page scrolls: over a page, next to the arrow, and above sub-tabs.
+  // A title shrinks when its page scrolls: on a tab. On a page it is next to the arrow and stays.
   const small = () => page.evaluate(() => { const b = [...document.querySelectorAll('.ui-title')].at(-1); return b.classList.contains('small') && b.querySelector('.ui-title-small').textContent; });
   const scroll = async (y) => { await page.evaluate((y) => { [...document.querySelectorAll('.scroll')].at(-1).scrollTop = y; }, y); await page.waitForTimeout(500); };
   await page.locator('.ui-search input').fill('');
@@ -266,9 +266,23 @@ const assert = require('node:assert/strict');
   assert.equal(await small(), false);
   await page.evaluate(() => document.querySelector('[data-tab=parts]').click());
   await open('Titles');
-  assert.equal(await small(), false);
+  const place = () => page.evaluate(() => {
+    const t = [...document.querySelectorAll('.ui-title-text')].at(-1).getBoundingClientRect();
+    const b = [...document.querySelectorAll('.back')].at(-1).getBoundingClientRect();
+    return [Math.round(t.top), Math.round(t.top + t.height / 2 - b.top - b.height / 2), Math.round(t.right - 48 + b.width - 393)];
+  });
+  const placed = await place();
+  assert.equal(placed[1], 0);
   await scroll(200);
-  assert.equal(await small(), 'Titles');
+  assert.deepEqual(await place(), placed);
+  // A longer one pushes the page down.
+  await scroll(0);
+  assert.ok(await page.evaluate(async () => {
+    const t = [...document.querySelectorAll('.ui-title-text')].at(-1);
+    t.textContent = 'A title that is much longer than what fits on one line of the screen';
+    await new Promise((r) => setTimeout(r, 200));
+    return [...document.querySelectorAll('.scroll')].at(-1).querySelector('p').getBoundingClientRect().top >= t.getBoundingClientRect().bottom && t.offsetHeight === 66;
+  }));
 
   // The button over the pages comes and goes with one of them.
   const float = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-float')).opacity);

@@ -35,7 +35,7 @@ const PARTS = {
   'Back button': { text: ['The arrow plays the same slide as the swipe.'] },
   Titles: {
     text: ['Scroll a tab: its large title goes up, and a small one takes its place in a bar at the top.',
-      'A page like this one does the same with its heading, next to the arrow.',
+      'A page like this one has its title next to the arrow, where it stays. A long title takes more lines.',
       ...Array.from({ length: 24 }, (_, i) => `Line ${i + 1} to scroll past.`)],
   },
   'Floating button': { text: ['It is here only for this page. It does not move with the page when you go back, and the number counts taps.'] },
@@ -86,10 +86,10 @@ const PARTS = {
 
 const partsList = () => list(largeTitle('Parts'), menu(Object.keys(PARTS).map((name) => h('button', { className: 'row', onclick: () => open({ part: name }) }, name))));
 
-const partPage = (name) => list(h('h1', {}, name), PARTS[name].text.map((t) => h('p', {}, t)), h('div', { className: 'parts' }, PARTS[name].parts?.() ?? []));
+const partPage = (name) => list(PARTS[name].text.map((t) => h('p', {}, t)), h('div', { className: 'parts' }, PARTS[name].parts?.() ?? []));
 
 const levelPage = (level) => list(
-  level ? h('h1', {}, `Level ${level}`) : largeTitle('History'),
+  level ? [] : largeTitle('History'),
   h('p', {}, level ? 'Switch to another tab and come back: this level is still here. Tapping the open tab goes back to the start.'
     : 'Each tab keeps its own history. Open a few levels, then go back one by one.'),
   button(`Open level ${level + 1}`, () => open({ level: level + 1 })),
@@ -145,7 +145,7 @@ function build(entry) {
   if (inside) {
     const back = h('button', { className: 'back', ariaLabel: 'Back', onclick: () => pages.back() });
     back.innerHTML = svg('<path d="M15 5l-7 7 7 7"/>');
-    bar = titleBar({ lead: back });
+    bar = titleBar({ lead: back, title: entry.part ?? `Level ${entry.level}` });
   } else if (!entry.subs) {
     bar = titleBar();
   }
