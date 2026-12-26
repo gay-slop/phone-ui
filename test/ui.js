@@ -284,6 +284,58 @@ const assert = require('node:assert/strict');
     return [...document.querySelectorAll('.scroll')].at(-1).querySelector('p').getBoundingClientRect().top >= t.getBoundingClientRect().bottom && t.offsetHeight === 66;
   }));
 
+  // The open tab, then the status bar: first to the top, then a refresh. Pulling does the same.
+  await page.evaluate(() => document.querySelector('[data-tab=rows]').click());
+  const top = () => page.evaluate(() => document.querySelector('.scroll').scrollTop);
+  const ring = () => page.locator('.ui-pull').count();
+  const left = () => page.locator('.row').count();
+  const drop = () => page.evaluate(() => { document.querySelector('.scroll .row').remove(); });
+  const tapTab = () => page.evaluate(() => document.querySelector('[data-tab=rows]').click());
+  const tapBar = () => page.evaluate(() => window.scrollTo(0, 0));
+  assert.equal(await page.evaluate(() => window.scrollY), 1);
+  for (const tap of [tapTab, tapBar]) {
+    await drop();
+    await scroll(300);
+    await page.waitForTimeout(1000);
+    await tap();
+    await page.waitForTimeout(1200);
+    assert.equal(await top(), 0);
+    assert.equal(await ring(), 0);
+    assert.equal(await left(), 59);
+    await tap();
+    await page.waitForTimeout(400);
+    assert.equal(await ring(), 1);
+    assert.ok(await page.evaluate(() => document.querySelector('.scroll').getBoundingClientRect().top) >= 50);
+    await page.waitForTimeout(1400);
+    assert.equal(await ring(), 0);
+    assert.equal(await left(), 60);
+    assert.equal(await page.evaluate(() => window.scrollY), 1);
+  }
+  const pull = (to) => page.evaluate(async (to) => {
+    touch('touchstart', 200, 300);
+    for (let y = 300; y <= to; y += 10) { touch('touchmove', 200, y); await new Promise((r) => setTimeout(r, 8)); }
+    touch('touchend', 200, to);
+  }, to);
+  await drop();
+  await pull(380);
+  await page.waitForTimeout(500);
+  assert.equal(await ring(), 0);
+  await pull(500);
+  await page.waitForTimeout(300);
+  assert.equal(await ring(), 1);
+  await page.waitForTimeout(1500);
+  assert.equal(await left(), 60);
+  assert.equal(await page.evaluate(() => document.querySelector('.scroll').style.transform), '');
+  // A finger that moved the page by its pixel is not a tap, and a page without a refresh does nothing at its top.
+  await page.evaluate(() => { touch('touchstart', 200, 300); touch('touchend', 200, 300); window.scrollTo(0, 0); });
+  await page.waitForTimeout(400);
+  assert.equal(await ring(), 0);
+  await page.evaluate(() => document.querySelector('[data-tab=parts]').click());
+  await page.waitForTimeout(700);
+  await tapBar();
+  await page.waitForTimeout(300);
+  assert.equal(await ring(), 0);
+
   // The button over the pages comes and goes with one of them.
   const float = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-float')).opacity);
   await open('Back');

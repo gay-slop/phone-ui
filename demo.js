@@ -3,6 +3,7 @@ import { backGesture } from './src/back.js';
 import { composer } from './src/compose.js';
 import { floatButton } from './src/float.js';
 import { tabHistory } from './src/history.js';
+import { refreshable } from './src/refresh.js';
 import { searchBar } from './src/search.js';
 import { shell } from './src/shell.js';
 import { subTabs } from './src/subtabs.js';
@@ -10,6 +11,7 @@ import { deletable } from './src/swipe.js';
 import { tabBar } from './src/tabs.js';
 import { largeTitle, titleBar } from './src/title.js';
 import { toast } from './src/toast.js';
+import { toTop } from './src/top.js';
 
 function h(tag, props = {}, ...children) {
   const el = Object.assign(document.createElement(tag), props);
@@ -64,6 +66,10 @@ const PARTS = {
       button('Long', () => toast('A longer message, which takes up more than one line and still leaves room for its button', { action: 'Undo' })),
     ],
   },
+  Refresh: {
+    text: ['On the Rows tab, pull the list down and let go: all rows come back.',
+      'Tapping the open tab goes back to its first page, then to the top, then refreshes. A tab that has nothing to refresh stops at the top.'],
+  },
   Rotation: {
     text: ['Turn the phone sideways and back, then tap the button. The tap should land where the finger is.'],
     parts: () => {
@@ -73,7 +79,11 @@ const PARTS = {
     },
   },
   Zoom: { text: ['Pinching or tapping twice does nothing.'] },
-  'Status bar': { text: ['On the Home Screen, the top of the screen is plain black, without a blur.'] },
+  'Status bar': {
+    text: ['On the Home Screen, the top of the screen is plain black, without a blur.',
+      'Scroll down and tap the time: the page goes to its top. On the Rows tab, another tap refreshes.',
+      ...Array.from({ length: 24 }, (_, i) => `Line ${i + 1} to scroll past.`)],
+  },
   Colours: {
     text: ['From theme.css. An app sets its own accent; the rest is shared.'],
     parts: () => COLOURS.map((name) => {
@@ -126,16 +136,24 @@ function rowsPage() {
     const el = h('button', { ariaLabel: 'Taps', onclick: () => { el.textContent = Number(el.textContent) + 1; } }, '0');
     return el;
   };
+  const make = () => Array.from({ length: 60 }, (_, i) => deletableRow(`Row ${i + 1}${i % 6 === 5 ? ', with a longer text that takes up more than one line of the list' : ''}`, count()));
   const rows = list(
     largeTitle('Rows'),
-    h('p', {}, 'Scrolling should never start a swipe. A short swipe to the left shows the button, one past the middle deletes. The number counts taps. Reopen the app to get all rows back.'),
-    Array.from({ length: 60 }, (_, i) => deletableRow(`Row ${i + 1}${i % 6 === 5 ? ', with a longer text that takes up more than one line of the list' : ''}`, count())),
+    h('p', {}, 'Scrolling should never start a swipe. A short swipe to the left shows the button, one past the middle deletes. The number counts taps. Pull down to get all rows back.'),
+    make(),
   );
   const filter = (query) => {
     for (const row of rows.querySelectorAll('.row')) row.hidden = !row.querySelector('span').textContent.toLowerCase().includes(query.trim().toLowerCase());
     rows.scrollTop = 0;
   };
-  return [rows, searchBar({ placeholder: 'Search', onInput: filter, onSubmit: filter }).el];
+  const search = searchBar({ placeholder: 'Search', onInput: filter, onSubmit: filter });
+  refreshable(rows, async () => {
+    await new Promise((r) => setTimeout(r, 900));
+    for (const row of rows.querySelectorAll('.row')) row.remove();
+    rows.append(...make());
+    filter(search.input.value);
+  });
+  return [rows, search.el];
 }
 
 function build(entry) {
@@ -211,6 +229,7 @@ const tabs = tabBar(document.getElementById('tabs'), [
   { id: 'rows', label: 'Rows', icon: svg('<path d="M4 6h16M4 12h16M4 18h16"/>') },
 ], (id) => {
   pages.finish();
+  if (id === history.tab && !history.depth) { toTop(); return; }
   if (id === history.tab) history.reset();
   history.select(id);
   tabs.select(id);
